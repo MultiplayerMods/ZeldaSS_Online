@@ -1,0 +1,632 @@
+{
+  "schema": 1,
+  "loopback": true,
+  "id": "zelda-ss-hd",
+  "title": "Skyward Sword HD",
+  "brand": "ZELDA SS",
+  "playerLabel": { "en": "Link", "fr": "Link" },
+  "version": "1.0.0",
+  "titleId": "01002DA013484000",
+  "gameVersion": "1.0.1",
+  "buildId": "5441AF3C89F97E1D25A8CCF14C742BF82336D8A8",
+  "protocol": 2,
+  "languages": [
+    "en",
+    "fr"
+  ],
+  "tabs": [
+    {
+      "id": "synchronization",
+      "label": {
+        "en": "Synchronization",
+        "fr": "Synchronisation"
+      },
+      "icon": "sync",
+      "controls": [
+        {
+          "kind": "tabs",
+          "id": "sync-pages",
+          "label": {
+            "en": "Synchronization",
+            "fr": "Synchronisation"
+          },
+          "pages": [
+            {
+              "id": "enemies",
+              "label": {
+                "en": "Enemies",
+                "fr": "Ennemis"
+              },
+              "controls": [
+                {
+                  "kind": "section",
+                  "id": "enemy-health",
+                  "label": {
+                    "en": "Enemy health",
+                    "fr": "Vie des ennemis"
+                  }
+                },
+                {
+                  "kind": "switch",
+                  "id": "enemy-sync",
+                  "label": {
+                    "en": "Synchronize enemy health",
+                    "fr": "Synchroniser la vie des ennemis"
+                  },
+                  "key": "enemy.sync",
+                  "valueType": "bool",
+                  "default": true
+                },
+                {
+                  "kind": "separator",
+                  "id": "enemy-separator",
+                  "label": {
+                    "en": "",
+                    "fr": ""
+                  }
+                },
+                {
+                  "kind": "section",
+                  "id": "enemy-list-title",
+                  "label": {
+                    "en": "Enemies",
+                    "fr": "Ennemis"
+                  }
+                },
+                {
+                  "kind": "checklist",
+                  "id": "enemy-list",
+                  "label": {
+                    "en": "Enemies",
+                    "fr": "Ennemis"
+                  },
+                  "valueType": "bool",
+                  "options": [
+                    {
+                      "key": "enemy.actor.017e",
+                      "label": {
+                        "en": "Bokoblin (red, blue or green goblin)",
+                        "fr": "Bokoblin (gobelin rouge, bleu ou vert)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.016d",
+                      "label": {
+                        "en": "Keese (bat, all variants)",
+                        "fr": "Keese (chauve-souris, toutes variantes)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.0169",
+                      "label": {
+                        "en": "Skulltula (large spider)",
+                        "fr": "Skulltula (grande araignée)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.0180",
+                      "label": {
+                        "en": "Archer Bokoblin (bow wielder)",
+                        "fr": "Bokoblin archer (tireur à l’arc)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.017f",
+                      "label": {
+                        "en": "Technoblin (electrified goblin)",
+                        "fr": "Technoblin (gobelin électrifié)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.0184",
+                      "label": {
+                        "en": "Cursed Bokoblin (undead goblin)",
+                        "fr": "Bokoblin maudit (gobelin mort-vivant)"
+                      },
+                      "default": false,
+                      "description": {
+                        "en": "Cursed Bokoblins use a separate knockdown and native revival path.",
+                        "fr": "Les Bokoblins maudits ont un état distinct de chute et de réapparition."
+                      }
+                    },
+                    {
+                      "key": "enemy.actor.0155",
+                      "label": {
+                        "en": "Chuchu (slime, all variants)",
+                        "fr": "Chuchu (gelée, toutes variantes)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.016e",
+                      "label": {
+                        "en": "Deku Baba / Quadro Baba (carnivorous plant)",
+                        "fr": "Deku Baba / Quadro Baba (plante carnivore)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.014f",
+                      "label": {
+                        "en": "Armos (mechanical statue)",
+                        "fr": "Armos (statue mécanique)"
+                      },
+                      "default": false,
+                      "description": {
+                        "en": "May complete a room puzzle or release a barrier.",
+                        "fr": "Peut terminer une énigme de salle ou libérer une barrière."
+                      }
+                    },
+                    {
+                      "key": "enemy.actor.0156",
+                      "label": {
+                        "en": "Beamos (laser turret)",
+                        "fr": "Beamos (tourelle à laser)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.0158",
+                      "label": {
+                        "en": "Froak (explosive floating creature)",
+                        "fr": "Froak (créature flottante explosive)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.0188",
+                      "label": {
+                        "en": "Guay (black bird)",
+                        "fr": "Guay (oiseau noir)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.018b",
+                      "label": {
+                        "en": "Rupee Guay (golden bird)",
+                        "fr": "Guay aux rubis (oiseau doré)"
+                      },
+                      "default": false,
+                      "description": {
+                        "en": "Special reward and treasure behavior.",
+                        "fr": "Comportement spécial de récompense et de trésor."
+                      }
+                    },
+                    {
+                      "key": "enemy.actor.018c",
+                      "label": {
+                        "en": "Hrok (rock-dropping bird)",
+                        "fr": "Hrok (oiseau lanceur de rochers)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.0178",
+                      "label": {
+                        "en": "Cranioc (armored skull fish)",
+                        "fr": "Cranioc (poisson à crâne blindé)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.0176",
+                      "label": {
+                        "en": "Sentrobe (projectile-launching robot)",
+                        "fr": "Sentrobe (robot lanceur de projectiles)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.0173",
+                      "label": {
+                        "en": "Pyrup (fire-breathing creature)",
+                        "fr": "Pyrup (créature cracheuse de feu)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.018e",
+                      "label": {
+                        "en": "Furnix (large fire bird)",
+                        "fr": "Furnix (grand oiseau de feu)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.0175",
+                      "label": {
+                        "en": "Staldra (three-headed serpent)",
+                        "fr": "Staldra (serpent à trois têtes)"
+                      },
+                      "default": false,
+                      "description": {
+                        "en": "Regenerating heads and room-clear events.",
+                        "fr": "Têtes régénérantes et événements de fin de salle."
+                      }
+                    },
+                    {
+                      "key": "enemy.actor.01a5",
+                      "label": {
+                        "en": "Aracha (small scorpion)",
+                        "fr": "Aracha (petit scorpion)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.0171",
+                      "label": {
+                        "en": "Lizalfos (warrior lizard, all variants)",
+                        "fr": "Lizalfos (lézard guerrier, toutes variantes)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.00c1",
+                      "label": {
+                        "en": "Moblin (giant with a wood or metal shield)",
+                        "fr": "Moblin (géant au bouclier de bois ou métal)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.0164",
+                      "label": {
+                        "en": "Spume (lava, water or electric spitter)",
+                        "fr": "Spume (cracheur de lave, d’eau ou électrique)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.015c",
+                      "label": {
+                        "en": "Octorok (ground-dwelling octopus)",
+                        "fr": "Octorok (poulpe terrestre)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.015d",
+                      "label": {
+                        "en": "Sky Octorok (flying octopus)",
+                        "fr": "Octorok céleste (poulpe volant)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.00c0",
+                      "label": {
+                        "en": "Ampilus (electric-shelled creature)",
+                        "fr": "Ampilus (créature à carapace électrique)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.0162",
+                      "label": {
+                        "en": "Moldorm (worm with a vulnerable tail)",
+                        "fr": "Moldorm (ver à queue vulnérable)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.0190",
+                      "label": {
+                        "en": "Walltula (wall spider)",
+                        "fr": "Walltula (araignée murale)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.0185",
+                      "label": {
+                        "en": "Skytail (flying serpent)",
+                        "fr": "Skytail (serpent volant)"
+                      },
+                      "default": true
+                    },
+                    {
+                      "key": "enemy.actor.006e",
+                      "label": {
+                        "en": "Magmanos (giant lava hand)",
+                        "fr": "Magmanos (main géante de lave)"
+                      },
+                      "default": false,
+                      "description": {
+                        "en": "Linked hands may control a room event.",
+                        "fr": "Les mains liées peuvent contrôler un événement de salle."
+                      }
+                    },
+                    {
+                      "key": "enemy.actor.0167",
+                      "label": {
+                        "en": "Stalfos (dual-sword skeleton)",
+                        "fr": "Stalfos (squelette à deux épées)"
+                      },
+                      "default": false,
+                      "description": {
+                        "en": "May complete a scripted encounter or open a room.",
+                        "fr": "Peut terminer un combat scénarisé ou ouvrir une salle."
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "diagnosticControls": [
+    {
+      "kind": "readout",
+      "id": "pose_valid",
+      "label": {
+        "en": "Link detected",
+        "fr": "Link détecté"
+      },
+      "key": "diagnostic.pose_valid",
+      "valueType": "bool"
+    },
+    {
+      "kind": "readout",
+      "id": "stage",
+      "label": {
+        "en": "Scene",
+        "fr": "Scène"
+      },
+      "key": "diagnostic.stage",
+      "valueType": "string"
+    },
+    {
+      "kind": "readout",
+      "id": "position",
+      "label": {
+        "en": "Position",
+        "fr": "Position"
+      },
+      "key": "diagnostic.position",
+      "valueType": "string"
+    },
+    {
+      "kind": "readout",
+      "id": "parts",
+      "label": {
+        "en": "Visual models",
+        "fr": "Modèles visuels"
+      },
+      "key": "diagnostic.parts",
+      "valueType": "int"
+    },
+    {
+      "kind": "readout",
+      "id": "outfit",
+      "label": {
+        "en": "Outfit",
+        "fr": "Tenue"
+      },
+      "key": "diagnostic.outfit",
+      "valueType": "int"
+    },
+    {
+      "kind": "readout",
+      "id": "remote.1",
+      "label": {
+        "en": "Remote player 1",
+        "fr": "Joueur distant 1"
+      },
+      "key": "diagnostic.remote.1",
+      "valueType": "int",
+      "options": [
+        {
+          "value": 0,
+          "label": {
+            "en": "Disconnected",
+            "fr": "Déconnecté"
+          }
+        },
+        {
+          "value": 1,
+          "label": {
+            "en": "Rendered",
+            "fr": "Affiché"
+          }
+        },
+        {
+          "value": 2,
+          "label": {
+            "en": "Waiting for pose or compatible scene",
+            "fr": "Pose ou scène compatible en attente"
+          }
+        },
+        {
+          "value": 3,
+          "label": {
+            "en": "Incompatible model or skeleton",
+            "fr": "Modèle ou squelette incompatible"
+          }
+        },
+        {
+          "value": 4,
+          "label": {
+            "en": "Invalid pose",
+            "fr": "Pose invalide"
+          }
+        },
+        {
+          "value": 5,
+          "label": {
+            "en": "Missing resource",
+            "fr": "Ressource indisponible"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "readout",
+      "id": "remote.2",
+      "label": {
+        "en": "Remote player 2",
+        "fr": "Joueur distant 2"
+      },
+      "key": "diagnostic.remote.2",
+      "valueType": "int",
+      "options": [
+        {
+          "value": 0,
+          "label": {
+            "en": "Disconnected",
+            "fr": "Déconnecté"
+          }
+        },
+        {
+          "value": 1,
+          "label": {
+            "en": "Rendered",
+            "fr": "Affiché"
+          }
+        },
+        {
+          "value": 2,
+          "label": {
+            "en": "Waiting for pose or compatible scene",
+            "fr": "Pose ou scène compatible en attente"
+          }
+        },
+        {
+          "value": 3,
+          "label": {
+            "en": "Incompatible model or skeleton",
+            "fr": "Modèle ou squelette incompatible"
+          }
+        },
+        {
+          "value": 4,
+          "label": {
+            "en": "Invalid pose",
+            "fr": "Pose invalide"
+          }
+        },
+        {
+          "value": 5,
+          "label": {
+            "en": "Missing resource",
+            "fr": "Ressource indisponible"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "readout",
+      "id": "remote.3",
+      "label": {
+        "en": "Remote player 3",
+        "fr": "Joueur distant 3"
+      },
+      "key": "diagnostic.remote.3",
+      "valueType": "int",
+      "options": [
+        {
+          "value": 0,
+          "label": {
+            "en": "Disconnected",
+            "fr": "Déconnecté"
+          }
+        },
+        {
+          "value": 1,
+          "label": {
+            "en": "Rendered",
+            "fr": "Affiché"
+          }
+        },
+        {
+          "value": 2,
+          "label": {
+            "en": "Waiting for pose or compatible scene",
+            "fr": "Pose ou scène compatible en attente"
+          }
+        },
+        {
+          "value": 3,
+          "label": {
+            "en": "Incompatible model or skeleton",
+            "fr": "Modèle ou squelette incompatible"
+          }
+        },
+        {
+          "value": 4,
+          "label": {
+            "en": "Invalid pose",
+            "fr": "Pose invalide"
+          }
+        },
+        {
+          "value": 5,
+          "label": {
+            "en": "Missing resource",
+            "fr": "Ressource indisponible"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "readout",
+      "id": "room",
+      "label": {
+        "en": "Room",
+        "fr": "Salle"
+      },
+      "key": "diagnostic.room",
+      "valueType": "int"
+    },
+    {
+      "kind": "readout",
+      "id": "layer",
+      "label": {
+        "en": "Layer",
+        "fr": "Couche"
+      },
+      "key": "diagnostic.layer",
+      "valueType": "int"
+    },
+    {
+      "kind": "readout",
+      "id": "enemy_updates",
+      "label": {
+        "en": "Remote enemy health updates",
+        "fr": "Mises à jour de vie des ennemis"
+      },
+      "key": "diagnostic.enemy_updates",
+      "valueType": "int"
+    },
+    {
+      "kind": "readout",
+      "id": "enemy_deaths",
+      "label": {
+        "en": "Remote enemy deaths",
+        "fr": "Morts d’ennemis synchronisées"
+      },
+      "key": "diagnostic.enemy_deaths",
+      "valueType": "int"
+    },
+    {
+      "kind": "switch",
+      "id": "raw-poses",
+      "label": {
+        "en": "Raw poses (smoothing test)",
+        "fr": "Poses brutes (test sans lissage)"
+      },
+      "key": "diagnostic.raw_poses",
+      "valueType": "bool",
+      "default": false,
+      "persist": false
+    }
+  ]
+}
