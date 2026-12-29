@@ -2,6 +2,10 @@
 
 Use the 1.0.1 game build identified in mod.json. In the in-game Hub open **Synchronization** and set **Play as Linkle** before loading a save. Leave it off for Link. The next player setup reads the switch. For a Link host and Linkle guests, the host leaves it off and guests enable it. A reconnect or a change of room owner does not reassign a character.
 
+## Build the optional pack
+
+Use the [offline pack builder](tools/dual_pack/README.md) with an unmodified 1.0.1 RomFS, the Linkle HW ZIP and the Version2 voice file. On Windows, double-click `Build.cmd` in that folder. It produces the DualLink and DualVoice overlays for the loader below.
+
 ## Asset contract
 
 No asset files are included. The existing Linkle and Female Voice Mod replacements need to be prepared as a dual pack that preserves the original resources. Install the same pack on every machine that should display the alternate character. The original single-character replacements overwrite Link and cannot serve as a dual pack.

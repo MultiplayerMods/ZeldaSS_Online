@@ -1,0 +1,8 @@
+# Local game data, downloads and generated packs
+/romfs/
+/Version2/
+/*.zip
+/*.brsar
+/WZSound
+/DualPack/
+/.dual-*/
