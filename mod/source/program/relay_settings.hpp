@@ -23,6 +23,8 @@ inline mr_config_slot* language_slot{};
 inline mr_config_slot* raw_poses_slot{};
 inline mr_config_slot* actor_slots[MP_ENEMY_CATALOG_COUNT]{};
 inline bool enemy_enabled = true;
+inline mr_config_slot* linkle_slot{};
+inline bool linkle = false;
 inline bool raw_poses = false;
 inline uint32_t actor_selection = MP_ENEMY_DEFAULT_SELECTION;
 inline uint32_t session = 0;
@@ -44,6 +46,7 @@ inline void initialize(bool compatible) {
         actor_slots[i] = mr_config_define(&config, key, MR_CONFIG_BOOL,
                                          mr_config_bool(mp_enemy_catalog[i].default_enabled != 0));
     }
+    linkle_slot = mr_config_define(&config, "character.linkle", MR_CONFIG_BOOL, mr_config_bool(linkle));
     diagnostics::initialize(config, compatible);
     system_nickname_slot = compatible ? mr_profile_define_custom(&config, &custom_nickname_slot) : nullptr;
     language_slot = compatible ? mr_language_define(&config, MR_LANGUAGE_ENGLISH) : nullptr;
@@ -66,6 +69,10 @@ inline void update() {
     if (mr_option_take(enemy_enabled_slot, &value)) {
         enemy_enabled = value.boolean != 0;
         mr_config_publish(enemy_enabled_slot, value);
+    }
+    if (mr_option_take(linkle_slot, &value)) {
+        linkle = value.boolean != 0;
+        mr_config_publish(linkle_slot, value);
     }
     if (mr_option_take(raw_poses_slot, &value)) {
         raw_poses = value.boolean != 0;

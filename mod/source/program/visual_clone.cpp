@@ -1,6 +1,7 @@
 #include <modrelay/switch.hpp>
 #include <modrelay/memory_bus.hpp>
 #include "visual_clone.hpp"
+#include "game_data/player_variant.hpp"
 #include "title_connection.hpp"
 #include "enemy_adapters.hpp"
 #include "visual_environment.hpp"
@@ -64,6 +65,8 @@ void* capturedBird=nullptr;
 
 void* rawTable(){auto p=field<void*>(data(Manager),0);return p?static_cast<unsigned char*>(p)+8:nullptr;}
 void* getBrres(void* table,const char* archive){return table?fn<void*(*)(void*,const char*,const char*)>(GetData)(table,archive,"g3d/model.brres"):nullptr;}
+#include "player_variant.inc"
+#include "player_hands.inc"
 bool dimensions(void* resource,unsigned& matrices,unsigned& nodes,unsigned& materials){
     if(!resource||field<uint32_t>(resource,0)!=0x304c444d)return false;
     int32_t info=field<int32_t>(resource,0x70);
@@ -137,7 +140,7 @@ struct Functions{decltype(&allocate) alloc;decltype(&release) free;};
 const Functions allocatorFunctions{allocate,release};
 struct Allocator{uintptr_t unused;const Functions* functions;Peer* owner;uint32_t alignment,reserved;};
 struct Arc{char name[32];void* table;void* brres;bool retained,failed;};
-struct Part{Wrapper wrapper;char archive[32],name[48];};
+struct Part{Wrapper wrapper;hands::Draw handDraw;char archive[32],name[48];};
 struct Peer{
     alignas(32) unsigned char arena[ArenaSize];size_t used;
     Allocator allocator;
@@ -148,7 +151,7 @@ struct Peer{
     ShadowProjectionView shadow_view;
     void* shadow_manager;
     Part parts[MP_MAX_VISUAL_MODELS];Arc archives[MaxArchives];
-    uint32_t source_epoch;bool accepted;
+    uint32_t source_epoch;bool accepted,loopback;
 };
 Peer peers[MR_BUS_PEERS];
 PoseChannel incomingSnapshot;
@@ -200,10 +203,20 @@ void* resourceFor(Peer& p,const ModelPose& model){
         if(field<uint32_t>(brres,0)!=0x73657262u||field<uint16_t>(brres,4)!=0xfeffu)return nullptr;
         return fn<void*(*)(void*,const char*)>(GetModel)(brres,model.name);
     }
+    // The optional archives are already resident in the object/stage pack.
+    // Resolve a missing variant to a local equivalent before retaining it.
+    const char* archive=model.archive;
+    const char* stock=variant::stockArchive(archive);
+    if(stock&&!getBrres(rawTable(),archive))archive=stock;
+    if(!std::strcmp(archive,"FHook")&&!getBrres(rawTable(),archive)){
+        void* bank=data(PlayerBanks+8*0xa0000u);
+        if(field<uint32_t>(bank,0)!=0x73657262u)return nullptr;
+        return fn<void*(*)(void*,const char*)>(GetModel)(bank,model.name);
+    }
     Arc* found=nullptr;
-    for(auto& a:p.archives)if(a.name[0]&&!std::strcmp(a.name,model.archive)){found=&a;break;}
+    for(auto& a:p.archives)if(a.name[0]&&!std::strcmp(a.name,archive)){found=&a;break;}
     if(!found)for(auto& a:p.archives)if(!a.name[0]){
-        found=&a;copyName(a.name,sizeof(a.name),model.archive);a.table=rawTable();
+        found=&a;copyName(a.name,sizeof(a.name),archive);a.table=rawTable();
         if(!a.table){a.failed=true;break;}
         // Existing entries are retained once; missing ones are queued and polled
         // from this same game thread, never from the Hub DLL.
@@ -339,6 +352,8 @@ void capture(void* wrapper,PoseChannel& pose,const PoseChannel* previous=nullptr
             if(void* src=field<void*>(source,0x1a0)){model.state_mask|=MP_STATE_DIRTY;std::memcpy(model.material_state[i]+MP_STATE_DIRTY_OFFSET,static_cast<unsigned char*>(src)+i*4,4);}
         }
     }else std::memset(model.node_visible,1,nodes);
+    hands::capture(source,model);
+    if(!pose.part_count && &pose==&linkCapture)avatars::attachVoice(model);
     if(!pose.part_count)for(unsigned i=0;i<3;i++)pose.position_bits[i]=model.render_matrix[i*4+3];
     ++pose.part_count;
 }
@@ -396,6 +411,7 @@ void receivePeer(unsigned slot, bool raw, uint64_t now) {
     relaySequence[slot] = frame.sequence;
     if (!frame.size || relayPeer[slot] != frame.peer) {
         clearPeer(slot);
+        avatars::voices[slot]={};
         relayPeer[slot] = frame.size ? frame.peer : 0;
     }
     const bool loopback = frame.kind == MR_BUS_KIND_LIMIT;
@@ -439,6 +455,7 @@ void receivePeer(unsigned slot, bool raw, uint64_t now) {
     if (!raw) peer.smoother.accept(pose, now);
     copyActivePose(peer.target, pose);
     peer.source_epoch = pose.source_epoch;
+    peer.loopback = loopback;
     peer.accepted = true;
 }
 
@@ -477,7 +494,10 @@ void renderPeers(){
                 part.wrapper.vtable=visualModelVtable;
                 std::memcpy(part.archive,model.archive,32);std::memcpy(part.name,model.name,48);
             }
+            if(!i&&relayPeer[slot]&&!peer.loopback)
+                avatars::voices[slot].receive(relayPeer[slot],display);
             copyRemote(part.wrapper.leaf,model);
+            part.handDraw.apply(part.wrapper.leaf,model);
             fn<void(*)(void*,uint32_t,void*)>(ApplyLighting)(&part.wrapper,8,&peer.lighting);
             EntryHook::submit(&part.wrapper);
         }
@@ -596,6 +616,7 @@ void publishFrame(){
 }
 MODRELAY_HOOK_TRAMPOLINE(SetupHook){
     static uintptr_t Callback(void* self){
+        avatars::begin();
         birdDrawing=capturedBird=nullptr;
         linkCapture.valid=birdCapture.valid=heldCrouchPose.valid=0;clearAll();player=self;if(++epoch==0)epoch=1;invalidate();return Orig(self);
     }
@@ -637,6 +658,7 @@ void Install(){
     messages.initialize("zelda-ss-hd", RelayProtocol, 0, 1u << enemies::relayLane);
     modrelay::platform::initialize_hooks();SetupHook::InstallAtOffset(LinkSetup);DrawHook::InstallAtOffset(LinkDraw);
     EntryHook::InstallAtOffset(ModelEntry);FrameHook::InstallAtOffset(MainFrame);
+    avatars::install();
     LoftwingDrawHook::InstallAtOffset(LoftwingDraw);enemies::install();
 #ifdef MODRELAY_NATIVE_TRANSPORT
     constexpr size_t networkCapacity = sizeof(PoseChannel) > sizeof(EnemySnapshot)

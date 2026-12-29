@@ -32,6 +32,23 @@
           },
           "pages": [
             {
+              "id": "character",
+              "label": { "en": "Character", "fr": "Personnage" },
+              "controls": [
+                {
+                  "kind": "switch",
+                  "id": "linkle",
+                  "label": {
+                    "en": "Play as Linkle (requires assets, reload save)",
+                    "fr": "Jouer Linkle (ressources requises, recharger la partie)"
+                  },
+                  "key": "character.linkle",
+                  "valueType": "bool",
+                  "default": false
+                }
+              ]
+            },
+            {
               "id": "enemies",
               "label": {
                 "en": "Enemies",
