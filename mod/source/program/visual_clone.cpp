@@ -44,7 +44,7 @@ uint32_t next(uint32_t n){n=(n&~1u)+2;return n?n:2;}
 // Private rendering state. Only the ModRelay mailboxes cross the game boundary.
 alignas(64) VisualState bus;
 uint32_t epoch=1,localSequence=0,frame=0;
-bool sawLink=false;
+bool sawLink=false, sawBody=false;
 void* player=nullptr;
 PoseChannel linkCapture,birdCapture,heldCrouchPose;
 struct LinkDrawEntries {
@@ -484,6 +484,7 @@ void renderPeers(){
         submitShadow(peer,display);
     }
 }
+bool isCrawling(void* actor){return field<uint32_t>(actor,0x468)==0x66;}
 MODRELAY_HOOK_TRAMPOLINE(DrawHook){
     static uintptr_t Callback(void* self){
         if(self!=field<void*>(data(PlayerPointer),0))return Orig(self);
@@ -500,15 +501,18 @@ MODRELAY_HOOK_TRAMPOLINE(DrawHook){
         // LinkDraw suppresses submissions when the camera is close, but its
         // body matrices remain live. Preserve the native actor and piece flags.
         const auto drawState=field<uint8_t>(self,0x6138);
-        const bool cameraHidden=(field<uint32_t>(self,0x440)&0x80)&&
+        // In a tunnel the camera can also omit the native body submission.
+        const bool cameraHidden=((field<uint32_t>(self,0x440)&0x80)||isCrawling(self))&&
             !(drawState&1)&&!(field<uint8_t>(self,0x448)&0x10);
         auto* actor=static_cast<unsigned char*>(self);
         void* core[]={actor+0x540,actor+0x7e0,actor+0x648,actor+0x5f8};
         const bool restore[]={cameraHidden,cameraHidden&&field<uint16_t>(self,0x6404)!=7,
                               cameraHidden&&!(drawState&2),cameraHidden};
         // Use the same body, hands, face, head order in both camera modes.
-        for(unsigned i=0;i<sizeof(core)/sizeof(*core);i++)
+        for(unsigned i=0;i<sizeof(core)/sizeof(*core);i++){
             if(restore[i]||entries.contains(core[i]))capture(core[i],p);
+            if(i==0)sawBody=p.part_count!=0;
+        }
         const auto& previousPose=bus.local_skeleton;
         if(cameraHidden&&previousPose.valid&&previousPose.source_epoch==epoch&&
            previousPose.outfit==p.outfit&&sameScene(previousPose)){
@@ -549,14 +553,18 @@ void publishFrame(){
     readScene();
     auto& p=bus.local_skeleton;
     const bool samePlayer=player&&player==field<void*>(data(PlayerPointer),0);
-    const bool captured=sawLink&&linkCapture.valid&&linkCapture.source_epoch==epoch&&sameScene(linkCapture);
+    const bool crawling=samePlayer&&isCrawling(player);
+    const bool captured=sawLink&&linkCapture.valid&&linkCapture.source_epoch==epoch&&sameScene(linkCapture)
+                        &&(!crawling||sawBody);
     const bool canHold=p.valid&&p.source_epoch==epoch&&sameScene(p);
     if(!samePlayer||!bus.info.scene_valid||(!captured&&!canHold)){
         heldCrouchPose.valid=0;invalidate();return;
     }
 
     const uint32_t seq=next(localSequence);store(&p.seq,seq-1);
-    const bool holdCrouch=canHold&&field<uint32_t>(player,0x468)==0x66;
+    // A fresh skeleton always wins. Re-anchor only on a genuinely missed
+    // draw, from the most recent live pose, never the whole crawl's first frame.
+    const bool holdCrouch=mp_hold_crawl(crawling,captured,canHold);
     if(!holdCrouch)heldCrouchPose.valid=0;
     if(holdCrouch){
         // Take an immutable pose so successive movements never accumulate
@@ -595,7 +603,7 @@ MODRELAY_HOOK_TRAMPOLINE(SetupHook){
 #include "enemy_sync.inc"
 MODRELAY_HOOK_TRAMPOLINE(FrameHook){
     static void Callback(){
-        ++frame;store(&bus.info.mod_heartbeat,frame);sawLink=false;
+        ++frame;store(&bus.info.mod_heartbeat,frame);sawLink=sawBody=false;
         linkCapture.valid=birdCapture.valid=0;linkCapture.part_count=birdCapture.part_count=0;capturedBird=nullptr;
         settings::update();
         static auto previousMode = MR_TRANSPORT_MEMORY;

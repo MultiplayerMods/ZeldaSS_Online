@@ -28,6 +28,10 @@ static inline bool mp_compose_visual_frame(PoseChannel& output,
     return true;
 }
 
+static inline bool mp_hold_crawl(bool crawling,bool liveBody,bool previousInScene){
+    return crawling&&!liveBody&&previousInScene;
+}
+
 // Keep the cached joint pose while moving its world-space matrices with Link.
 // Both the actor root and all model/skin matrices use the same world space.
 static inline void mp_move_held_pose(PoseChannel& output,const PoseChannel& held,
