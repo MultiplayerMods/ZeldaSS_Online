@@ -1,6 +1,8 @@
 #include <modrelay/switch.hpp>
 #include <modrelay/memory_bus.hpp>
 #include "visual_clone.hpp"
+#include "game_data/player_variant.hpp"
+#include "game_data/interface_variant.hpp"
 #include "title_connection.hpp"
 #include "enemy_adapters.hpp"
 #include "visual_environment.hpp"
@@ -44,7 +46,7 @@ uint32_t next(uint32_t n){n=(n&~1u)+2;return n?n:2;}
 // Private rendering state. Only the ModRelay mailboxes cross the game boundary.
 alignas(64) VisualState bus;
 uint32_t epoch=1,localSequence=0,frame=0;
-bool sawLink=false;
+bool sawLink=false, sawBody=false;
 void* player=nullptr;
 PoseChannel linkCapture,birdCapture,heldCrouchPose;
 struct LinkDrawEntries {
@@ -64,6 +66,10 @@ void* capturedBird=nullptr;
 
 void* rawTable(){auto p=field<void*>(data(Manager),0);return p?static_cast<unsigned char*>(p)+8:nullptr;}
 void* getBrres(void* table,const char* archive){return table?fn<void*(*)(void*,const char*,const char*)>(GetData)(table,archive,"g3d/model.brres"):nullptr;}
+#include "player_variant.inc"
+#include "interface_variant.inc"
+#include "player_hands.inc"
+#include "player_materials.inc"
 bool dimensions(void* resource,unsigned& matrices,unsigned& nodes,unsigned& materials){
     if(!resource||field<uint32_t>(resource,0)!=0x304c444d)return false;
     int32_t info=field<int32_t>(resource,0x70);
@@ -137,7 +143,7 @@ struct Functions{decltype(&allocate) alloc;decltype(&release) free;};
 const Functions allocatorFunctions{allocate,release};
 struct Allocator{uintptr_t unused;const Functions* functions;Peer* owner;uint32_t alignment,reserved;};
 struct Arc{char name[32];void* table;void* brres;bool retained,failed;};
-struct Part{Wrapper wrapper;char archive[32],name[48];};
+struct Part{Wrapper wrapper;hands::Draw handDraw;char archive[32],name[48];};
 struct Peer{
     alignas(32) unsigned char arena[ArenaSize];size_t used;
     Allocator allocator;
@@ -148,7 +154,7 @@ struct Peer{
     ShadowProjectionView shadow_view;
     void* shadow_manager;
     Part parts[MP_MAX_VISUAL_MODELS];Arc archives[MaxArchives];
-    uint32_t source_epoch;bool accepted;
+    uint32_t source_epoch;bool accepted,loopback;
 };
 Peer peers[MR_BUS_PEERS];
 PoseChannel incomingSnapshot;
@@ -200,10 +206,20 @@ void* resourceFor(Peer& p,const ModelPose& model){
         if(field<uint32_t>(brres,0)!=0x73657262u||field<uint16_t>(brres,4)!=0xfeffu)return nullptr;
         return fn<void*(*)(void*,const char*)>(GetModel)(brres,model.name);
     }
+    // The optional archives are already resident in the object/stage pack.
+    // Resolve a missing variant to a local equivalent before retaining it.
+    const char* archive=model.archive;
+    const char* stock=variant::stockArchive(archive);
+    if(stock&&!getBrres(rawTable(),archive))archive=stock;
+    if(!std::strcmp(archive,"FHook")&&!getBrres(rawTable(),archive)){
+        void* bank=data(PlayerBanks+8*0xa0000u);
+        if(field<uint32_t>(bank,0)!=0x73657262u)return nullptr;
+        return fn<void*(*)(void*,const char*)>(GetModel)(bank,model.name);
+    }
     Arc* found=nullptr;
-    for(auto& a:p.archives)if(a.name[0]&&!std::strcmp(a.name,model.archive)){found=&a;break;}
+    for(auto& a:p.archives)if(a.name[0]&&!std::strcmp(a.name,archive)){found=&a;break;}
     if(!found)for(auto& a:p.archives)if(!a.name[0]){
-        found=&a;copyName(a.name,sizeof(a.name),model.archive);a.table=rawTable();
+        found=&a;copyName(a.name,sizeof(a.name),archive);a.table=rawTable();
         if(!a.table){a.failed=true;break;}
         // Existing entries are retained once; missing ones are queued and polled
         // from this same game thread, never from the Hub DLL.
@@ -339,6 +355,12 @@ void capture(void* wrapper,PoseChannel& pose,const PoseChannel* previous=nullptr
             if(void* src=field<void*>(source,0x1a0)){model.state_mask|=MP_STATE_DIRTY;std::memcpy(model.material_state[i]+MP_STATE_DIRTY_OFFSET,static_cast<unsigned char*>(src)+i*4,4);}
         }
     }else std::memset(model.node_visible,1,nodes);
+    hands::capture(source,model);
+    if(type==ScnMdlVtable)materials::captureShield(source,model);
+    if(!pose.part_count && &pose==&linkCapture){
+        avatars::attachVoice(model);
+        materials::flow.capture(resource,model);
+    }
     if(!pose.part_count)for(unsigned i=0;i<3;i++)pose.position_bits[i]=model.render_matrix[i*4+3];
     ++pose.part_count;
 }
@@ -396,6 +418,7 @@ void receivePeer(unsigned slot, bool raw, uint64_t now) {
     relaySequence[slot] = frame.sequence;
     if (!frame.size || relayPeer[slot] != frame.peer) {
         clearPeer(slot);
+        avatars::voices[slot]={};
         relayPeer[slot] = frame.size ? frame.peer : 0;
     }
     const bool loopback = frame.kind == MR_BUS_KIND_LIMIT;
@@ -439,6 +462,7 @@ void receivePeer(unsigned slot, bool raw, uint64_t now) {
     if (!raw) peer.smoother.accept(pose, now);
     copyActivePose(peer.target, pose);
     peer.source_epoch = pose.source_epoch;
+    peer.loopback = loopback;
     peer.accepted = true;
 }
 
@@ -477,18 +501,25 @@ void renderPeers(){
                 part.wrapper.vtable=visualModelVtable;
                 std::memcpy(part.archive,model.archive,32);std::memcpy(part.name,model.name,48);
             }
+            if(!i&&relayPeer[slot]&&!peer.loopback)
+                avatars::voices[slot].receive(relayPeer[slot],display);
             copyRemote(part.wrapper.leaf,model);
+            part.handDraw.apply(part.wrapper.leaf,model);
+            materials::applyShield(part.wrapper.leaf,model);
+            materials::flow.apply(part.wrapper.leaf,model);
             fn<void(*)(void*,uint32_t,void*)>(ApplyLighting)(&part.wrapper,8,&peer.lighting);
             EntryHook::submit(&part.wrapper);
         }
         submitShadow(peer,display);
     }
 }
+bool isCrawling(void* actor){return field<uint32_t>(actor,0x468)==0x66;}
 MODRELAY_HOOK_TRAMPOLINE(DrawHook){
     static uintptr_t Callback(void* self){
         if(self!=field<void*>(data(PlayerPointer),0))return Orig(self);
         if(player&&player!=self)clearAll();
         player=self;sawLink=true;readScene();
+        materials::flow.valid=false;
         auto& p=linkCapture;
         p.seq=p.source_seq=2;p.valid=0;p.part_count=0;p.format=MP_POSE_FORMAT;p.source_epoch=epoch;p.heartbeat=frame;
         p.outfit=field<uint8_t>(self,0x1a2b);p.room=bus.info.room;p.layer=bus.info.layer;p.scene=bus.info.scene_id;p.reserved=0;
@@ -500,15 +531,18 @@ MODRELAY_HOOK_TRAMPOLINE(DrawHook){
         // LinkDraw suppresses submissions when the camera is close, but its
         // body matrices remain live. Preserve the native actor and piece flags.
         const auto drawState=field<uint8_t>(self,0x6138);
-        const bool cameraHidden=(field<uint32_t>(self,0x440)&0x80)&&
+        // In a tunnel the camera can also omit the native body submission.
+        const bool cameraHidden=((field<uint32_t>(self,0x440)&0x80)||isCrawling(self))&&
             !(drawState&1)&&!(field<uint8_t>(self,0x448)&0x10);
         auto* actor=static_cast<unsigned char*>(self);
         void* core[]={actor+0x540,actor+0x7e0,actor+0x648,actor+0x5f8};
         const bool restore[]={cameraHidden,cameraHidden&&field<uint16_t>(self,0x6404)!=7,
                               cameraHidden&&!(drawState&2),cameraHidden};
         // Use the same body, hands, face, head order in both camera modes.
-        for(unsigned i=0;i<sizeof(core)/sizeof(*core);i++)
+        for(unsigned i=0;i<sizeof(core)/sizeof(*core);i++){
             if(restore[i]||entries.contains(core[i]))capture(core[i],p);
+            if(i==0)sawBody=p.part_count!=0;
+        }
         const auto& previousPose=bus.local_skeleton;
         if(cameraHidden&&previousPose.valid&&previousPose.source_epoch==epoch&&
            previousPose.outfit==p.outfit&&sameScene(previousPose)){
@@ -549,14 +583,18 @@ void publishFrame(){
     readScene();
     auto& p=bus.local_skeleton;
     const bool samePlayer=player&&player==field<void*>(data(PlayerPointer),0);
-    const bool captured=sawLink&&linkCapture.valid&&linkCapture.source_epoch==epoch&&sameScene(linkCapture);
+    const bool crawling=samePlayer&&isCrawling(player);
+    const bool captured=sawLink&&linkCapture.valid&&linkCapture.source_epoch==epoch&&sameScene(linkCapture)
+                        &&(!crawling||sawBody);
     const bool canHold=p.valid&&p.source_epoch==epoch&&sameScene(p);
     if(!samePlayer||!bus.info.scene_valid||(!captured&&!canHold)){
         heldCrouchPose.valid=0;invalidate();return;
     }
 
     const uint32_t seq=next(localSequence);store(&p.seq,seq-1);
-    const bool holdCrouch=canHold&&field<uint32_t>(player,0x468)==0x66;
+    // A fresh skeleton always wins. Re-anchor only on a genuinely missed
+    // draw, from the most recent live pose, never the whole crawl's first frame.
+    const bool holdCrouch=mp_hold_crawl(crawling,captured,canHold);
     if(!holdCrouch)heldCrouchPose.valid=0;
     if(holdCrouch){
         // Take an immutable pose so successive movements never accumulate
@@ -588,6 +626,7 @@ void publishFrame(){
 }
 MODRELAY_HOOK_TRAMPOLINE(SetupHook){
     static uintptr_t Callback(void* self){
+        avatars::begin();
         birdDrawing=capturedBird=nullptr;
         linkCapture.valid=birdCapture.valid=heldCrouchPose.valid=0;clearAll();player=self;if(++epoch==0)epoch=1;invalidate();return Orig(self);
     }
@@ -595,9 +634,10 @@ MODRELAY_HOOK_TRAMPOLINE(SetupHook){
 #include "enemy_sync.inc"
 MODRELAY_HOOK_TRAMPOLINE(FrameHook){
     static void Callback(){
-        ++frame;store(&bus.info.mod_heartbeat,frame);sawLink=false;
+        ++frame;store(&bus.info.mod_heartbeat,frame);sawLink=sawBody=false;
         linkCapture.valid=birdCapture.valid=0;linkCapture.part_count=birdCapture.part_count=0;capturedBird=nullptr;
         settings::update();
+        local_ui::update();
         static auto previousMode = MR_TRANSPORT_MEMORY;
         connection::tick();
         const auto mode = connection::mode();
@@ -629,6 +669,8 @@ void Install(){
     messages.initialize("zelda-ss-hd", RelayProtocol, 0, 1u << enemies::relayLane);
     modrelay::platform::initialize_hooks();SetupHook::InstallAtOffset(LinkSetup);DrawHook::InstallAtOffset(LinkDraw);
     EntryHook::InstallAtOffset(ModelEntry);FrameHook::InstallAtOffset(MainFrame);
+    avatars::install();
+    local_ui::install();
     LoftwingDrawHook::InstallAtOffset(LoftwingDraw);enemies::install();
 #ifdef MODRELAY_NATIVE_TRANSPORT
     constexpr size_t networkCapacity = sizeof(PoseChannel) > sizeof(EnemySnapshot)

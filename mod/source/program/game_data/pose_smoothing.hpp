@@ -24,10 +24,11 @@ inline void copyActivePose(PoseChannel& target, const PoseChannel& source) {
     }
 }
 
-// Skyward Sword: a fixed 100 ms delay with a faster catch-up after a stall.
+// Keep the SDK's bounded adaptive delay and allow a 15 Hz update its
+// full segment (~67 ms) when a delayed packet has emptied the queue.
 struct PoseSmoother : modrelay::PosePlayout<PoseChannel, PoseSmoother> {
     static constexpr uint64_t initial_frame_ticks=NominalFrameTicks;
-    static constexpr bool adaptive_delay=false, short_underrun=true;
+    static constexpr bool adaptive_delay=true, short_underrun=false;
     static void copy(PoseChannel& to,const PoseChannel& from){copyActivePose(to,from);}
     static bool compatible(const ModelPose& a,const ModelPose& b){
         return !std::strcmp(a.archive,b.archive)&&!std::strcmp(a.name,b.name)&&
