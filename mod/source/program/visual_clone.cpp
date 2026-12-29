@@ -67,6 +67,7 @@ void* rawTable(){auto p=field<void*>(data(Manager),0);return p?static_cast<unsig
 void* getBrres(void* table,const char* archive){return table?fn<void*(*)(void*,const char*,const char*)>(GetData)(table,archive,"g3d/model.brres"):nullptr;}
 #include "player_variant.inc"
 #include "player_hands.inc"
+#include "player_materials.inc"
 bool dimensions(void* resource,unsigned& matrices,unsigned& nodes,unsigned& materials){
     if(!resource||field<uint32_t>(resource,0)!=0x304c444d)return false;
     int32_t info=field<int32_t>(resource,0x70);
@@ -353,7 +354,11 @@ void capture(void* wrapper,PoseChannel& pose,const PoseChannel* previous=nullptr
         }
     }else std::memset(model.node_visible,1,nodes);
     hands::capture(source,model);
-    if(!pose.part_count && &pose==&linkCapture)avatars::attachVoice(model);
+    if(type==ScnMdlVtable)materials::captureShield(source,model);
+    if(!pose.part_count && &pose==&linkCapture){
+        avatars::attachVoice(model);
+        materials::flow.capture(resource,model);
+    }
     if(!pose.part_count)for(unsigned i=0;i<3;i++)pose.position_bits[i]=model.render_matrix[i*4+3];
     ++pose.part_count;
 }
@@ -498,6 +503,8 @@ void renderPeers(){
                 avatars::voices[slot].receive(relayPeer[slot],display);
             copyRemote(part.wrapper.leaf,model);
             part.handDraw.apply(part.wrapper.leaf,model);
+            materials::applyShield(part.wrapper.leaf,model);
+            materials::flow.apply(part.wrapper.leaf,model);
             fn<void(*)(void*,uint32_t,void*)>(ApplyLighting)(&part.wrapper,8,&peer.lighting);
             EntryHook::submit(&part.wrapper);
         }
@@ -510,6 +517,7 @@ MODRELAY_HOOK_TRAMPOLINE(DrawHook){
         if(self!=field<void*>(data(PlayerPointer),0))return Orig(self);
         if(player&&player!=self)clearAll();
         player=self;sawLink=true;readScene();
+        materials::flow.valid=false;
         auto& p=linkCapture;
         p.seq=p.source_seq=2;p.valid=0;p.part_count=0;p.format=MP_POSE_FORMAT;p.source_epoch=epoch;p.heartbeat=frame;
         p.outfit=field<uint8_t>(self,0x1a2b);p.room=bus.info.room;p.layer=bus.info.layer;p.scene=bus.info.scene_id;p.reserved=0;
