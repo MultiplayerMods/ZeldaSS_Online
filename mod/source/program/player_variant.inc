@@ -3,7 +3,7 @@
 // always return the stock body, even on the guest's machine.
 namespace avatars {
 using Context=modrelay::platform::InlineContext;
-constexpr uintptr_t OutfitName=0xab15c0,TrialName=0xab1620,ClawBank=0xa7d5f8;
+constexpr uintptr_t OutfitResult=0xab15c0,TrialName=0xab1620,ClawBank=0xa7d5f8;
 constexpr uintptr_t SoundCheck=0x101b0fc,SoundPlayer=0x2bfed40,PlaySound=0xfa40f4;
 
 bool selected=false;
@@ -88,9 +88,9 @@ struct VoiceReceiver {
 VoiceReceiver voices[MR_BUS_PEERS]{};
 void install(){
     using modrelay::platform::main_matches;
-    if(main_matches(OutfitName,0xb0004401u)&&main_matches(TrialName,0xd00043e2u)&&
+    if(main_matches(OutfitResult,0xb0004401u)&&main_matches(TrialName,0xd00043e2u)&&
        main_matches(ClawBank,0xf939ea75u)&&main_matches(ClawBank+4,0x91540115u)){
-        OutfitHook::InstallAtOffset(OutfitName);
+        OutfitHook::InstallAtOffset(OutfitResult);
         TrialHook::InstallAtOffset(TrialName);
         ClawHook::InstallAtOffset(ClawBank);
     }else log("[ZeldaSS_Online] Unexpected player setup instructions. Skipping variant hooks.\n");

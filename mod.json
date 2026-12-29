@@ -24,6 +24,18 @@
       "icon": "sync",
       "controls": [
         {
+          "kind": "switch",
+          "id": "linkle",
+          "label": { "en": "Play as Linkle", "fr": "Jouer Linkle" },
+          "description": {
+            "en": "Requires the optional character pack. Reload your save to apply.",
+            "fr": "Nécessite le pack de personnage. Rechargez la partie pour appliquer."
+          },
+          "key": "character.linkle",
+          "valueType": "bool",
+          "default": false
+        },
+        {
           "kind": "tabs",
           "id": "sync-pages",
           "label": {
@@ -31,23 +43,6 @@
             "fr": "Synchronisation"
           },
           "pages": [
-            {
-              "id": "character",
-              "label": { "en": "Character", "fr": "Personnage" },
-              "controls": [
-                {
-                  "kind": "switch",
-                  "id": "linkle",
-                  "label": {
-                    "en": "Play as Linkle (requires assets, reload save)",
-                    "fr": "Jouer Linkle (ressources requises, recharger la partie)"
-                  },
-                  "key": "character.linkle",
-                  "valueType": "bool",
-                  "default": false
-                }
-              ]
-            },
             {
               "id": "enemies",
               "label": {
