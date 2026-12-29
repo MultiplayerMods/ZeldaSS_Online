@@ -2,6 +2,7 @@
 #include <modrelay/memory_bus.hpp>
 #include "visual_clone.hpp"
 #include "game_data/player_variant.hpp"
+#include "game_data/interface_variant.hpp"
 #include "title_connection.hpp"
 #include "enemy_adapters.hpp"
 #include "visual_environment.hpp"
@@ -66,6 +67,7 @@ void* capturedBird=nullptr;
 void* rawTable(){auto p=field<void*>(data(Manager),0);return p?static_cast<unsigned char*>(p)+8:nullptr;}
 void* getBrres(void* table,const char* archive){return table?fn<void*(*)(void*,const char*,const char*)>(GetData)(table,archive,"g3d/model.brres"):nullptr;}
 #include "player_variant.inc"
+#include "interface_variant.inc"
 #include "player_hands.inc"
 #include "player_materials.inc"
 bool dimensions(void* resource,unsigned& matrices,unsigned& nodes,unsigned& materials){
@@ -635,6 +637,7 @@ MODRELAY_HOOK_TRAMPOLINE(FrameHook){
         ++frame;store(&bus.info.mod_heartbeat,frame);sawLink=sawBody=false;
         linkCapture.valid=birdCapture.valid=0;linkCapture.part_count=birdCapture.part_count=0;capturedBird=nullptr;
         settings::update();
+        local_ui::update();
         static auto previousMode = MR_TRANSPORT_MEMORY;
         connection::tick();
         const auto mode = connection::mode();
@@ -667,6 +670,7 @@ void Install(){
     modrelay::platform::initialize_hooks();SetupHook::InstallAtOffset(LinkSetup);DrawHook::InstallAtOffset(LinkDraw);
     EntryHook::InstallAtOffset(ModelEntry);FrameHook::InstallAtOffset(MainFrame);
     avatars::install();
+    local_ui::install();
     LoftwingDrawHook::InstallAtOffset(LoftwingDraw);enemies::install();
 #ifdef MODRELAY_NATIVE_TRANSPORT
     constexpr size_t networkCapacity = sizeof(PoseChannel) > sizeof(EnemySnapshot)

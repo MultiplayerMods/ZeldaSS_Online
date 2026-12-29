@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
+import interface
 import models
 import voices
 
@@ -30,7 +31,7 @@ def single(items, label):
     return matches[0]
 
 
-def unpack(source, workspace, *, voice=False):
+def unpack(source, workspace, *, voice=False, paths=ARCHIVES):
     """Copy only the requested entries, never using ZIP paths as output paths."""
     if not voice and source.is_dir():
         if (source / OBJECT).is_file():
@@ -50,7 +51,7 @@ def unpack(source, workspace, *, voice=False):
         return source
     with ZipFile(source) as archive:
         files = [entry for entry in archive.infolist() if not entry.is_dir()]
-        for path in [SOUND] if voice else ARCHIVES:
+        for path in [SOUND] if voice else paths:
             if voice:
                 candidates = (
                     f
@@ -89,20 +90,40 @@ def digest(path):
     return h.hexdigest()
 
 
-def build(romfs, linkle, voice, out):
+def build(romfs, linkle, voice, out, *, ui_only=False):
     if out.exists():
         raise ValueError(f"Choose a new output path. Already exists: {out}")
-    for path in [*ARCHIVES, SOUND]:
+    with_ui = ui_only or any((romfs / path).is_file() for path in interface.STOCK_PATHS)
+    required = [] if ui_only else [*ARCHIVES, SOUND]
+    if with_ui:
+        required.extend(interface.STOCK_PATHS)
+    for path in required:
         if not (romfs / path).is_file():
             raise ValueError(f"Missing stock file: {romfs / path}")
     out.parent.mkdir(parents=True, exist_ok=True)
-    if shutil.disk_usage(out.parent).free < 3 << 30:
+    if not ui_only and shutil.disk_usage(out.parent).free < 3 << 30:
         raise ValueError("Free at least 3 GiB on the output drive")
     print("Checking stock files and extracting mod inputs...", flush=True)
     with tempfile.TemporaryDirectory(dir=out.parent, prefix=".dual-") as tmp:
         work = Path(tmp)
         pack = work / OUTPUT
-        model = unpack(linkle, work)
+        paths = [] if ui_only else ARCHIVES.copy()
+        if with_ui:
+            paths.extend(interface.MOD_PATHS)
+        model = unpack(linkle, work, paths=paths)
+        if with_ui:
+            print("Building paired icons and dialogue...", flush=True)
+            interface.build(romfs, model, pack / "DualLink/romfs")
+        else:
+            print(
+                "No UI inputs found. Building the original model and voice pack only."
+            )
+        if ui_only:
+            pack.rename(out)
+            print(
+                f"Done. Merge {out.resolve() / 'DualLink'} into your existing DualLink folder."
+            )
+            return
         female = unpack(voice, work, voice=True)
         stock = romfs / SOUND
         if digest(stock) != STOCK_SOUND:
@@ -144,7 +165,7 @@ def build(romfs, linkle, voice, out):
     print(f"Done. Install DualLink and DualVoice from {out.resolve()}")
 
 
-def interactive():
+def interactive(ui_only=False):
     here = Path(__file__).resolve().parent
     romfs = here / "romfs"
     linkle = here / LINKLE
@@ -154,8 +175,9 @@ def interactive():
         if (here / n).exists()
     ]
     voice = candidates[0] if len(candidates) == 1 else None
-    out = here / OUTPUT
-    if romfs.is_dir() and linkle.is_file() and voice and not out.exists():
+    folder = "InterfaceUpdate" if ui_only else OUTPUT
+    out = here / folder
+    if romfs.is_dir() and linkle.is_file() and (voice or ui_only) and not out.exists():
         return romfs, linkle, voice, out
     try:
         import tkinter as tk
@@ -177,20 +199,20 @@ def interactive():
         if not romfs.is_dir():
             romfs = pick(
                 filedialog.askdirectory,
-                "Select unmodified SSHD 1.0.1 RomFS (contains Object, Stage and Sound)",
+                "Select unmodified SSHD 1.0.1 RomFS (contains Layout, CN and US)",
             )
         if not linkle.is_file():
             linkle = pick(filedialog.askopenfilename, "Select " + LINKLE)
-        if not voice:
+        if not ui_only and not voice:
             voice = pick(
                 filedialog.askopenfilename,
                 "Select Version2 WZSound, WZSound.brsar or Version2.zip",
             )
         out = (
             pick(
-                filedialog.askdirectory, "Choose where to create a new DualPack folder"
+                filedialog.askdirectory, f"Choose where to create a new {folder} folder"
             )
-            / OUTPUT
+            / folder
         )
         return romfs, linkle, voice, out
     finally:
@@ -206,8 +228,12 @@ def main():
         "--linkle", required=True, type=Path, help="Linkle ZIP or directory"
     )
     parser.add_argument(
+        "--ui-only",
+        action="store_true",
+        help="Only build the interface files for an existing pack",
+    )
+    parser.add_argument(
         "--voice",
-        required=True,
         type=Path,
         help="Version2 sound archive, directory or ZIP",
     )
@@ -215,10 +241,14 @@ def main():
     if sys.version_info < (3, 10):
         raise SystemExit("Python 3.10 or later is required")
     try:
-        if len(sys.argv) == 1:
-            build(*interactive())
+        if not sys.argv[1:] or sys.argv[1:] == ["--ui-only"]:
+            ui_only = len(sys.argv) > 1
+            build(*interactive(ui_only), ui_only=ui_only)
         else:
-            build(**vars(parser.parse_args()))
+            args = parser.parse_args()
+            if not args.voice and not args.ui_only:
+                parser.error("--voice is required for a full build")
+            build(**vars(args))
     except (
         OSError,
         ValueError,

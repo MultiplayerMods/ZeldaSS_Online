@@ -20,6 +20,9 @@ dual_pack/
   Build.cmd
   build.py and the other .py files
   romfs/
+    Layout/                 (five .arc files listed below)
+    US/Object/en_US/        (six dialogue archives)
+    CN/Object/zh_CN/        (six dialogue archives)
     Object/NX/ObjectPack.arc.LZ
     Sound/WZSound.brsar
     Stage/D003_8/NX/D003_8_stg_l0.arc.LZ
@@ -31,7 +34,22 @@ dual_pack/
   Version2.zip
 ```
 
-Those are the only seven game files the tool reads. Instead of `Version2.zip`, you can use a `Version2` folder containing one archive, a file named `WZSound.brsar` or a file named `WZSound`. The tool never edits the inputs. It checks the stock sound and Linkle object pack hashes, validates the archive layouts and decompresses each new LZ11 archive for verification. It refuses to overwrite an existing output folder.
+A full RomFS is the easiest input. For a minimal export, include the seven model and voice files above plus the following 17 interface files.
+
+- From `Layout`, include `DoButton.arc`, `FileSelect.arc`, `Map2D.arc`, `MapField.arc` and `MapSky.arc`.
+- From **each** language directory above, include `0-Common.arc`, `1-Town.arc`, `2-Forest.arc`, `3-Mountain.arc`, `4-Desert.arc` and `5-CenterField.arc`.
+
+With none of the 17 files present, the full builder still accepts the previous seven-file export and generates only models and voices. A partial interface export reports which file is missing.
+
+Instead of `Version2.zip`, you can use a `Version2` folder containing one archive, a file named `WZSound.brsar` or a file named `WZSound`. The tool never edits the inputs. It checks the stock sound and Linkle object pack hashes, validates the archive layouts and decompresses each new LZ11 archive for verification. It refuses to overwrite an existing output folder.
+
+## Upgrade an existing DualLink installation
+
+Install the updated online module first. Double-click **Update-UI.cmd** and select the unmodified RomFS and the same Linkle HW ZIP. No voice file is needed. Merge `InterfaceUpdate/DualLink/romfs` into the existing `DualLink/romfs`. Keep its Object and Stage folders and leave DualVoice intact. Disable GuestLinkle. On all platforms the equivalent command is
+
+```sh
+python3 build.py --ui-only --romfs "/path/to/romfs" --linkle "linkle_-_hw_3d306.zip" --out "/path/to/InterfaceUpdate"
+```
 
 ## Command line
 
@@ -49,4 +67,4 @@ The CLI also accepts the extracted Linkle directory. Run `python3 test_builder.p
 2. Disable the standalone Linkle and Female Voice replacements, old GuestLinkle overrides, legacy DoubleLink ExeFS patches and any mod replacing the same archives. Keep the online mod enabled.
 3. In **Synchronization**, set **Play as Linkle** before loading a save. For a Link host and Linkle guests, only the guests enable it.
 
-The result contains the main and Silent Realm outfits, the alternate clawshot and the 7,962-entry sound table. It leaves menus, text and cinematics alone. Keep the generated game data local. Share this builder and the original mod links with other players.
+The result contains the main and Silent Realm outfits, the alternate clawshot and the 7,962-entry sound table. The full pack adds local map, item and file-select icons plus US English and Simplified Chinese text under DualLink. Choose **Play as Linkle** before loading a save. Icons update on redraw and text on the next lookup. Already open messages may need to be reopened. Other languages keep their existing text. Save names and cinematics remain unchanged. Keep the generated game data local. Share this builder and the original mod links with other players.
